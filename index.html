@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geometry dash "пародия</title>
+</head>
+<body>
+    
+    <div id="text">ПРОБЕЛ = Прыжок</div>
+
+<canvas id="game"></canvas>
+
+<script>
+ const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const gravity = 0.8;
+
+const player = {
+  x:100,
+  y:300,
+  width:50,
+  height:50,
+  color:"#00ffee",
+  velocityY:0,
+  jumping:false,
+  rotation:0
+};
+
+const ground = {
+  y:canvas.height - 120,
+  height:120
+};
+
+let obstacles = [];
+let score = 0;
+let gameOver = false;
+
+function createObstacle(){
+  obstacles.push({
+    x:canvas.width,
+    y:ground.y - 50,
+    width:50,
+    height:50
+  });
+}
+
+setInterval(() => {
+  if(!gameOver){
+    createObstacle();
+  }
+}, 1400);
+
+function jump(){
+  if(!player.jumping){
+    player.velocityY = -16;
+    player.jumping = true;
+  }
+}
+
+document.addEventListener("keydown", e => {
+
+  if(e.code === "Space"){
+
+    if(gameOver){
+      location.reload();
+    }else{
+      jump();
+    }
+
+  }
+
+});
+
+function update(){
+
+  if(gameOver) return;
+
+  player.velocityY += gravity;
+  player.y += player.velocityY;
+
+  if(player.y + player.height >= ground.y){
+    player.y = ground.y - player.height;
+    player.velocityY = 0;
+    player.jumping = false;
+    player.rotation = 0;
+  }else{
+    player.rotation += 0.1;
+  }
+
+  obstacles.forEach((obs,index)=>{
+
+    obs.x -= 8;
+
+    if(
+      player.x < obs.x + obs.width &&
+      player.x + player.width > obs.x &&
+      player.y < obs.y + obs.height &&
+      player.y + player.height > obs.y
+    ){
+      gameOver = true;
+    }
+
+    if(obs.x + obs.width < 0){
+      obstacles.splice(index,1);
+      score++;
+    }
+
+  });
+
+}
+
+function drawPlayer(){
+
+  ctx.save();
+
+  ctx.translate(
+    player.x + player.width/2,
+    player.y + player.height/2
+  );
+
+  ctx.rotate(player.rotation);
+
+  ctx.fillStyle = player.color;
+
+  ctx.fillRect(
+    -player.width/2,
+    -player.height/2,
+    player.width,
+    player.height
+  );
+
+  ctx.restore();
+
+}
+
+function draw(){
+
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // фон пола
+  ctx.fillStyle = "#333";
+
+  ctx.fillRect(
+    0,
+    ground.y,
+    canvas.width,
+    ground.height
+  );
+
+  // игрок
+  drawPlayer();
+
+  // препятствия
+  obstacles.forEach(obs => {
+
+    ctx.fillStyle = "#ff0055";
+
+    ctx.beginPath();
+
+    ctx.moveTo(obs.x, obs.y + obs.height);
+
+    ctx.lineTo(obs.x + obs.width/2, obs.y);
+
+    ctx.lineTo(obs.x + obs.width, obs.y + obs.height);
+
+    ctx.closePath();
+
+    ctx.fill();
+
+  });
+
+  // счет
+  ctx.fillStyle = "white";
+  ctx.font = "30px Arial";
+  ctx.fillText("Score: " + score,20,50);
+
+  // game over
+  if(gameOver){
+
+    ctx.fillStyle = "red";
+    ctx.font = "70px Arial";
+    ctx.fillText(
+      "GAME OVER",
+      canvas.width/2 - 220,
+      canvas.height/2
+    );
+
+    ctx.fillStyle = "white";
+    ctx.font = "30px Arial";
+
+    ctx.fillText(
+      "Нажми ПРОБЕЛ для рестарта",
+      canvas.width/2 - 220,
+      canvas.height/2 + 60
+    );
+
+  }
+
+}
+
+function gameLoop(){
+
+  update();
+  draw();
+
+  requestAnimationFrame(gameLoop);
+
+}
+
+gameLoop();
+</script>
+</body>
+</html>
